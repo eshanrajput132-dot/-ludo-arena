@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101522"><title>Ludo Arena</title>
+<style>
+:root{--bg:#101522;--panel:#1b2435;--muted:#aab4c7;--line:#303b50;--red:#f04452;--green:#28b978;--yellow:#f6c445;--blue:#438cf5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f7f8fc;font-family:system-ui,Arial,sans-serif}
+.wrap{max-width:960px;margin:auto;padding:22px 16px 40px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
+.logo{font-size:25px;font-weight:900;letter-spacing:-1px}.logo span{color:#8eaaff}.pill{font-size:12px;color:#a9b8d4;border:1px solid var(--line);padding:7px 10px;border-radius:99px}
+.layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(260px,.9fr);gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px}
+h1{font-size:24px;margin:0 0 8px}p{color:var(--muted);line-height:1.5;margin:0 0 16px}
+label{display:block;color:#c6d0e1;font-size:13px;font-weight:700;margin:14px 0 7px}
+input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid #3a4760;background:#111a2a;color:#fff;font-size:16px;outline:none}
+button{border:0;border-radius:12px;padding:13px 16px;background:#6c8cff;color:#081126;font-weight:800;font-size:15px;cursor:pointer}
+button.secondary{background:#2b3850;color:#eef3ff;border:1px solid #465572}
+button:disabled{opacity:.45;cursor:not-allowed}.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px}
+.status{margin-top:13px;padding:11px 12px;border-radius:12px;background:#121c2d;color:#bdc9dd;font-size:13px;line-height:1.4;min-height:42px}
+.board-wrap{display:flex;justify-content:center;align-items:center}
+.board{width:min(100%,510px);aspect-ratio:1;background:#f7f7f4;border:7px solid #fff;border-radius:10px;display:grid;grid-template-columns:repeat(15,1fr);grid-template-rows:repeat(15,1fr);overflow:hidden;box-shadow:0 12px 36px #0005}
+.home{grid-column:span 6;grid-row:span 6;margin:2px;border-radius:5px;display:flex;align-items:center;justify-content:center}
+.home.red{background:#f04452}.home.green{background:#28b978}.home.yellow{background:#f6c445}.home.blue{background:#438cf5}
+.home-inner{width:66%;height:66%;background:#fff;border-radius:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:9px}
+.dot{border-radius:50%;border:3px solid #dce1e8;background:#fff}
+.center{grid-column:7/span 3;grid-row:7/span 3;background:conic-gradient(from 45deg,#28b978 0 25%,#f6c445 0 50%,#438cf5 0 75%,#f04452 0)}
+.track{background:#fff;border:1px solid #e4e6e8}
+.track.red{background:#ffd9dc}.track.green{background:#d5f6e7}.track.yellow{background:#fff0c5}.track.blue{background:#dceaff}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.player{padding:10px;border:1px solid var(--line);border-radius:12px;font-size:13px;color:#c8d2e4;overflow-wrap:anywhere}
+.player b{display:block;margin-bottom:4px}
+.dicebox{display:flex;align-items:center;gap:14px;margin:16px 0}
+.die{width:64px;height:64px;background:#fff;color:#182033;border-radius:14px;display:grid;place-items:center;font-size:34px;font-weight:900}
+.small{font-size:12px;color:#95a3ba;margin-top:12px;line-height:1.5}
+.hidden{display:none!important}.roomline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.roomcode{font-weight:900;letter-spacing:2px;color:#fff;background:#111a2a;border:1px dashed #6c8cff;padding:8px 12px;border-radius:10px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.board{width:min(100%,430px)}.wrap{padding-top:14px}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="top"><div class="logo">LUDO <span>ARENA</span></div><div class="pill">ONLINE MULTIPLAYER • BETA</div></header>
+<div class="layout">
+<section class="card">
+<h1>Play with friends</h1><p>Create a private room and share its code. Up to four players can join.</p>
+<label for="player">Your display name</label><input id="player" maxlength="18" placeholder="Enter your name">
+<label for="room">Room code</label><input id="room" maxlength="8" placeholder="Enter a friend's code">
+<div class="actions"><button id="create">Create room</button><button class="secondary" id="join">Join room</button></div>
+<div class="roomline hidden" id="roomline"><span>Room:</span><span class="roomcode" id="roomcode"></span><button class="secondary" id="copy">Copy code</button></div>
+<div class="status" id="status">Connecting securely to the game service…</div>
+<div class="players" id="players">
+<div class="player"><b style="color:var(--red)">● Red</b>Waiting</div><div class="player"><b style="color:var(--green)">● Green</b>Waiting</div>
+<div class="player"><b style="color:var(--yellow)">● Yellow</b>Waiting</div><div class="player"><b style="color:var(--blue)">● Blue</b>Waiting</div>
+</div>
+<div class="small">Online rooms and shared dice are in beta. Token movement and complete Ludo rules are not implemented yet. This game has no payments or betting.</div>
+</section>
+<section class="card">
+<h1>Game board</h1><p>Four-player classic Ludo layout preview.</p>
+<div class="board-wrap"><div class="board" id="board"></div></div>
+<div class="dicebox"><div class="die" id="die">⚄</div><div><b id="turn">Waiting for room</b><div class="small" id="dicehint">Join a room to roll the shared dice.</div></div></div>
+<button id="roll" style="width:100%" disabled>Roll dice</button>
+</section>
+</div></main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getDatabase, ref, get, set, update, onValue, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBx12GqNFzKJpjAbcK_WsPC9a20QMtMpCg",
+  authDomain: "ludo-f7126.firebaseapp.com",
+  databaseURL: "https://ludo-f7126-default-rtdb.firebaseio.com",
+  projectId: "ludo-f7126",
+  storageBucket: "ludo-f7126.firebasestorage.app",
+  messagingSenderId: "744997022079",
+  appId: "1:744997022079:web:3ae627ac2fea3ae6bc524a"
+};
+const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getDatabase(app);
+const $=id=>document.getElementById(id);
+let user=null, activeRoom=null, unsubscribe=null, roomData=null;
+const colors=['red','green','yellow','blue'], faces=['⚀','⚁','⚂','⚃','⚄','⚅'];
+
+function status(msg){$('status').textContent=msg}
+function makeCode(){return Math.random().toString(36).slice(2,8).toUpperCase()}
+function cleanName(){return $('player').value.trim().replace(/[.#$\[\]\/]/g,'').slice(0,18)}
+function renderPlayers(data){
+ const list=$('players'); list.innerHTML='';
+ const order=data?.playerOrder||[], players=data?.players||{};
+ colors.forEach((color,i)=>{
+  const uid=order[i], player=uid?players[uid]:null;
+  const el=document.createElement('div');el.className='player';
+  const b=document.createElement('b');b.style.color=`var(--${color})`;b.textContent='● '+color[0].toUpperCase()+color.slice(1);
+  const span=document.createElement('span');span.textContent=player?.name || 'Waiting';
+  el.append(b,span);list.appendChild(el);
+ });
+ const turnUid=order[data?.turnIndex||0];
+ const turnPlayer=turnUid?players[turnUid]:null;
+ $('turn').textContent=turnPlayer ? turnPlayer.name+"'s turn" : 'Waiting for players';
+ if(data?.lastRoll){$('die').textContent=faces[data.lastRoll.value-1];$('dicehint').textContent=`${data.lastRoll.name} rolled ${data.lastRoll.value}`;}
+ $('roll').disabled=!user||!activeRoom||!turnUid||turnUid!==user.uid;
+}
+function listenRoom(code){
+ if(unsubscribe)unsubscribe();
+ activeRoom=code;
+ unsubscribe=onValue(ref(db,'rooms/'+code),snap=>{
+  if(!snap.exists()){status('This room no longer exists.');return}
+  roomData=snap.val();renderPlayers(roomData);
+  $('roomline').classList.remove('hidden');$('roomcode').textContent=code;
+  status(`Connected to room ${code}. Share this code with friends.`);
+ },err=>status('Room update error: '+err.message));
+}
+async function createRoom(){
+ if(!user)return status('Secure sign-in is still starting. Try again in a moment.');
+ const name=cleanName();if(!name)return status('Enter your display name first.');
+ $('create').disabled=$('join').disabled=true;
+ try{
+  let code, roomRef, exists=true;
+  for(let i=0;i<5&&exists;i++){code=makeCode();roomRef=ref(db,'rooms/'+code);exists=(await get(roomRef)).exists();}
+  if(exists)throw new Error('Could not create a room. Please try again.');
+  await set(roomRef,{createdAt:serverTimestamp(),host:user.uid,playerOrder:[user.uid],players:{[user.uid]:{name,joinedAt:Date.now()}},turnIndex:0,lastRoll:null,status:'waiting'});
+  $('room').value=code;listenRoom(code);status('Room created! Share the code with your friends.');
+ }catch(e){status('Could not create room: '+e.message)}
+ finally{$('create').disabled=$('join').disabled=false}
+}
+async function joinRoom(){
+ if(!user)return status('Secure sign-in is still starting. Try again in a moment.');
+ const name=cleanName(),code=$('room').value.trim().toUpperCase();
+ if(!name)return status('Enter your display name first.');
+ if(!/^[A-Z0-9]{6}$/.test(code))return status('Enter a valid 6-character room code.');
+ $('create').disabled=$('join').disabled=true;
+ try{
+  const roomRef=ref(db,'rooms/'+code);
+  const result=await runTransaction(roomRef,current=>{
+   if(!current)return;
+   current.players=current.players||{};current.playerOrder=current.playerOrder||[];
+   if(current.players[user.uid]){current.players[user.uid].name=name;return current;}
+   if(current.playerOrder.length>=4)return;
+   current.players[user.uid]={name,joinedAt:Date.now()};
+   current.playerOrder.push(user.uid);
+   return current;
+  });
+  if(!result.committed)throw new Error('Room not found or already has four players.');
+  listenRoom(code);status('You joined room '+code+'.');
+ }catch(e){status('Could not join room: '+e.message)}
+ finally{$('create').disabled=$('join').disabled=false}
+}
+async function rollDice(){
+ if(!activeRoom||!user)return;
+ try{
+  const roomRef=ref(db,'rooms/'+activeRoom);
+  const result=await runTransaction(roomRef,current=>{
+   if(!current||!current.playerOrder?.length)return;
+   const uid=current.playerOrder[current.turnIndex||0];
+   if(uid!==user.uid)return;
+   const value=Math.floor(Math.random()*6)+1;
+   current.lastRoll={value,uid,name:current.players?.[uid]?.name||'Player',at:Date.now()};
+   current.turnIndex=((current.turnIndex||0)+1)%current.playerOrder.length;
+   return current;
+  });
+  if(!result.committed)status('It is not your turn yet.');
+ }catch(e){status('Dice error: '+e.message)}
+}
+$('create').onclick=createRoom;$('join').onclick=joinRoom;$('roll').onclick=rollDice;
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(activeRoom);status('Room code copied.')}catch{status('Room code: '+activeRoom)}};
+
+// Build the decorative board preview.
+const board=$('board');
+for(const [color,r,c] of [['red',1,1],['green',1,10],['yellow',10,10],['blue',10,1]]){
+ const el=document.createElement('div');el.className='home '+color;el.style.gridRow=`${r}/span 6`;el.style.gridColumn=`${c}/span 6`;
+ const inner=document.createElement('div');inner.className='home-inner';
+ for(let i=0;i<4;i++){const d=document.createElement('div');d.className='dot';inner.appendChild(d)}
+ el.appendChild(inner);board.appendChild(el);
+}
+const center=document.createElement('div');center.className='center';center.style.gridRow='7/span 3';center.style.gridColumn='7/span 3';board.appendChild(center);
+for(let i=0;i<15;i++)for(let j=0;j<15;j++){
+ const inHome=(i<6&&j<6)||(i<6&&j>8)||(i>8&&j<6)||(i>8&&j>8),inCenter=i>=6&&i<=8&&j>=6&&j<=8;
+ const inPath=((i>=6&&i<=8)||(j>=6&&j<=8))&&!inHome&&!inCenter;
+ if(inPath){const e=document.createElement('div');e.className='track';if(i===7&&j<6)e.classList.add('red');if(j===7&&i<6)e.classList.add('green');if(i===7&&j>8)e.classList.add('yellow');if(j===7&&i>8)e.classList.add('blue');e.style.gridRow=i+1;e.style.gridColumn=j+1;board.appendChild(e);}
+}
+signInAnonymously(auth).catch(e=>status('Sign-in error: '+e.message+'. Check Anonymous sign-in is enabled.'));
+onAuthStateChanged(auth, u=>{user=u;if(u)status('Secure guest sign-in ready. Create a room or join with a code.');});
+</script>
+</body></html>
